@@ -1,0 +1,9 @@
+*.o
+*.tlv
+*.bin
+/daemon/tenorbtd
+/kext/TenorBT.kext/Contents/MacOS/
+/tests/msbc_tool
+/tests/*.pcm
+/tests/*.sbc
+.DS_Store

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleExecutable</key><string>TenorBT</string>
+<key>CFBundleIdentifier</key><string>vn.tenor.TenorBT</string>
+<key>CFBundleName</key><string>TenorBT</string>
+<key>CFBundlePackageType</key><string>KEXT</string>
+<key>CFBundleShortVersionString</key><string>0.2.0</string>
+<key>CFBundleVersion</key><string>0.2.0</string>
+<key>IOKitPersonalities</key><dict>
+<key>TenorBT</key><dict>
+<key>CFBundleIdentifier</key><string>vn.tenor.TenorBT</string>
+<key>IOClass</key><string>TenorBT</string>
+<key>IOMatchCategory</key><string>TenorBT</string>
+<key>IOProviderClass</key><string>IOResources</string>
+<key>IOResourceMatch</key><string>IOBSD</string>
+</dict>
+<key>TenorUART</key><dict>
+<key>CFBundleIdentifier</key><string>vn.tenor.TenorBT</string>
+<key>IOClass</key><string>TenorUART</string>
+<key>IOProbeScore</key><integer>2000</integer>
+<key>IOProviderClass</key><string>IOPCIDevice</string>
+<key>IOPCIMatch</key><string>0x06a88086</string>
+</dict></dict>
+<key>OSBundleLibraries</key><dict>
+<key>com.apple.iokit.IOPCIFamily</key><string>2.9</string>
+<key>com.apple.kpi.bsd</key><string>20.0</string>
+<key>com.apple.kpi.iokit</key><string>20.0</string>
+<key>com.apple.kpi.libkern</key><string>20.0</string>
+<key>com.apple.kpi.mach</key><string>20.0</string>
+<key>com.apple.kpi.private</key><string>20.0</string>
+<key>com.apple.kpi.unsupported</key><string>20.0</string>
+</dict></dict></plist>

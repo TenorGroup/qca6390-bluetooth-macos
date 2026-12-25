@@ -17,7 +17,7 @@ OpenCore, SMBIOS MacBookPro16,1.
 | Headphones (Sony WH-1000XM5) | Works: music and microphone |
 | AirPods | Works: music and microphone, pairing arrives through iCloud |
 | Restart | Works |
-| Sleep/wake | **Not working yet on the test machine.** The first sleep test never came back; it is not known whether this driver plays a part. Keep sleep off |
+| Sleep/wake | **Not proven.** One S3 sleep test never came back; others report that S3 does not work on this laptop and use hibernation (S4) instead, which has not been tried with this driver. Keep sleep off for now |
 | Boot after full power loss, or straight from Windows | Not proven |
 | AirDrop | Not supported. It needs AWDL in the Wi-Fi driver |
 | Other machines, other macOS versions | Untested |

@@ -51,7 +51,10 @@ while time.time()<end:
             b=pcm[pi*640:pi*640+640]; pi+=1
             for i in range(0,len(b),120): c=b[i:i+120]; os.write(hm,bytes([3,5,0,len(c)])+c)
         if fi>=len(frames) and t>len(frames)*.0075+.4: break
-p.kill(); print(p.stdout.read().decode())
+os.set_blocking(hm,False); p.terminate(); bye=b''; end=time.time()+5   # like a restart of the computer: the chip must be sent back to its boot ROM
+while time.time()<end and (p.poll() is None or select.select([cm],[],[],0)[0]):
+    if select.select([cm],[],[],.05)[0]: bye+=os.read(cm,65536)
+rc=p.poll(); p.kill(); print(p.stdout.read().decode()); assert rc==0 and bye.endswith(b'\xfd\1\0\xfc\1\5'),('no chip reset on SIGTERM',rc,bye[-12:].hex()); print('chip reset on SIGTERM: ok')
 A=array.array('h',pcm); G=array.array('h',got); fr=[air[i:i+60] for i in range(0,len(air),60)]
 assert all(f[0]==1 and f[2]==0xad for f in fr),'frame sync broken'; assert [f[1] for f in fr[:8]]==sn*2
 D=array.array('h',subprocess.run(['./msbc_tool','d'],input=b''.join(f[2:59] for f in fr),capture_output=True).stdout)

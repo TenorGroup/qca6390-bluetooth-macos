@@ -308,6 +308,19 @@ static int fake(const u8 *k, u8 *o) {
     o[5] = op >> 8;
     return 7 + n;
 }
+/* Restart or power off: put the chip back into its boot ROM. It keeps firmware and 3 Mbaud over a warm restart,
+   and the Windows driver only looks for the ROM at 115200, so Windows would come up without Bluetooth. Same
+   bytes as qca_serdev_shutdown() in Linux. */
+static volatile sig_atomic_t quit;
+static void onterm(int x) { quit = 1; }
+static void bye(void) {
+    uput((u8 *)"\xfd", 1);
+    usleep(10000);
+    uput((u8 *)"\x01\x00\xfc\x01\x05", 5);
+    usleep(50000);
+    say("chip reset, bye");
+    exit(0);
+}
 /* packets for bluetoothd wait here, so a busy bluetoothd can never block us (it may itself be blocked writing
  * to us) */
 static u8 hq[1 << 18];
@@ -434,6 +447,8 @@ static void bridge(void) {
                                                               // 15 s
     say("bridge up");
     for (;;) {
+        if (quit)
+            bye();
         fd_set s, w;
         FD_ZERO(&s);
         FD_ZERO(&w);
@@ -554,6 +569,7 @@ int main(int c, char **v) {
     chip();
     if (init)
         return 0;
+    signal(SIGTERM, onterm); // only now: while firmware loads, a TERM may simply kill us
     IONotificationPortRef p;
     io_object_t n;
     if ((pm = IORegisterForSystemPower(0, &p, power, &n)))

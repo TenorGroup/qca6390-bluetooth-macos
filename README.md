@@ -19,7 +19,9 @@ OpenCore, SMBIOS MacBookPro16,1.
 | Restart | Works |
 | Hibernation (S4, `hibernatemode 25`) | Works since 0.2.1: two lid-close cycles on AC power, the mouse came back by itself. Longer sleeps and battery power not tested. 0.2.0 lost Bluetooth after waking, because the UART comes back in reset |
 | S3 sleep | One test never woke up, and others report the same for this laptop. Use hibernation |
-| Boot after full power loss, or straight from Windows | Not proven |
+| Restart from macOS into Windows (dual boot) | Works since 0.2.2. Before that Windows came up without Bluetooth: the chip keeps our firmware and 3 Mbaud over a warm restart, and the Windows driver only looks for the boot ROM. The daemon now resets the chip when macOS shuts down, as Linux does. Checked once with a mouse |
+| Restart from Windows into macOS | Works |
+| Boot after full power loss | Not proven |
 | AirDrop | Not supported. It needs AWDL in the Wi-Fi driver |
 | Other machines, other macOS versions | Untested |
 

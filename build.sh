@@ -13,4 +13,5 @@ clang++ -arch x86_64 -mmacosx-version-min=13.0 -isysroot "$S" -nostdlib -Xlinker
 plutil -lint $K/Info.plist daemon/vn.tenor.bt.plist
 clang -arch x86_64 -mmacosx-version-min=13.0 -O2 -Wall daemon/tenorbtd.c -o daemon/tenorbtd \
   -framework IOKit -framework CoreFoundation
+codesign -f -s - daemon/tenorbtd
 echo "built $K/MacOS/TenorBT and daemon/tenorbtd"

@@ -17,7 +17,8 @@ OpenCore, SMBIOS MacBookPro16,1.
 | Headphones (Sony WH-1000XM5) | Works: music and microphone |
 | AirPods | Works: music and microphone, pairing arrives through iCloud |
 | Restart | Works |
-| Sleep/wake | **Not proven.** One S3 sleep test never came back; others report that S3 does not work on this laptop and use hibernation (S4) instead, which has not been tried with this driver. Keep sleep off for now |
+| Hibernation (S4, `hibernatemode 25`) | Works since 0.2.1: two lid-close cycles on AC power, the mouse came back by itself. Longer sleeps and battery power not tested. 0.2.0 lost Bluetooth after waking, because the UART comes back in reset |
+| S3 sleep | One test never woke up, and others report the same for this laptop. Use hibernation |
 | Boot after full power loss, or straight from Windows | Not proven |
 | AirDrop | Not supported. It needs AWDL in the Wi-Fi driver |
 | Other machines, other macOS versions | Untested |

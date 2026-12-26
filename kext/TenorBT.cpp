@@ -27,7 +27,7 @@ extern "C" {
 int cdevsw_setkqueueok(int major, const struct cdevsw *csw, int extra_flags);
 static kern_return_t km_start(kmod_info_t *, void *) { return KERN_SUCCESS; }
 static kern_return_t km_stop(kmod_info_t *, void *) { return KERN_FAILURE; }  // never unload
-KMOD_EXPLICIT_DECL(vn.tenor.TenorBT, "0.2.0", km_start, km_stop)
+KMOD_EXPLICIT_DECL(vn.tenor.TenorBT, "0.2.1", km_start, km_stop)
 }
 
 enum { MASTER = 0, SLAVE = 1, UART = 2, WIRE = 3, RING = 1 << 16, TERMIOS = 72, CC = 32, VMIN_ = 16, VTIME_ = 17 };
@@ -42,6 +42,8 @@ struct Stats { uint32_t rx, tx, overrun, lineErr, irqs, polls, lsr, msr; };
 static Stats st;
 static volatile uint32_t *regs;          // null until the UART is mapped
 static int setBaud(int baud);
+static IOPCIDevice *uartPci;
+static bool powerUp();
 static union { uint64_t q[64]; } selR[4], selW[4];   // struct selinfo is opaque; oversized and zeroed
 static bool isOpen[4];
 static int gen, devMajor = -1;
@@ -57,6 +59,7 @@ static int d_open(dev_t dev, int, int, proc_t)
     if (me > UART || (me == UART && !regs)) return ENXIO;
     IOLockLock(lk);
     if (me != SLAVE && isOpen[me]) { IOLockUnlock(lk); return EBUSY; }
+    if (me == UART && !powerUp()) { IOLockUnlock(lk); return EIO; }   // hibernation cuts power and leaves the UART in reset
     if (me == SLAVE && !isOpen[MASTER]) { IOLockUnlock(lk); return ENXIO; }
     if (!isOpen[me]) { to[me].r = to[me].w = to[me ^ 1].r = to[me ^ 1].w = 0; if (me == SLAVE) gen++; }
     isOpen[me] = true;
@@ -207,6 +210,17 @@ static void program(uint32_t m, uint32_t n)            // rate = 120 MHz * m / n
     if (haveIrq) wr(IER, 1);
 }
 
+static bool powerUp()                                  // lock held; D0, out of reset, 115200
+{
+    uartPci->setMemoryEnable(true);
+    uint16_t pm = uartPci->configRead16(0x84);
+    if (pm & 3) { uartPci->configWrite16(0x84, pm & ~3); IOSleep(20); }
+    if (regs[0x2fc / 4] == 0xffffffff) return false;   // not decoding
+    wr(RESETS, 0); wr(RESETS, 7); IOSleep(5);
+    program(48, 3125);
+    return true;
+}
+
 static bool pump()                                     // lock held; true if any byte moved
 {
     Ring &rx = to[UART], &tx = to[WIRE];
@@ -317,19 +331,16 @@ class TenorUART : public IOService {
         OSSafeReleaseNULL(d);
         if (!s) { setProperty("Result", "no TenorBT"); return; }
         s->release();
-        pci->setMemoryEnable(true);
-        uint16_t pm = pci->configRead16(0x84);
-        if (pm & 3) { pci->configWrite16(0x84, pm & ~3); IOSleep(20); }
         setProperty("IntLinePin", (uint64_t)pci->configRead16(0x3c), 32);
         IOMemoryMap *map = pci->mapDeviceMemoryWithIndex(0);
         if (!map || map->getLength() < 0x300) { setProperty("Result", "no BAR"); return; }
-        volatile uint32_t *r = (volatile uint32_t *)map->getVirtualAddress();
-        if (r[0x2fc / 4] == 0xffffffff) { setProperty("Result", "not decoding"); return; }
         IOLockLock(lk);
-        regs = r;
-        wr(RESETS, 0); wr(RESETS, 7); IOSleep(5);
-        program(48, 3125);
+        uartPci = pci;
+        regs = (volatile uint32_t *)map->getVirtualAddress();
+        bool ok = powerUp();
+        if (!ok) regs = nullptr;
         IOLockUnlock(lk);
+        if (!ok) { setProperty("Result", "not decoding"); return; }
         int type = 0;
         if (pci->getInterruptType(0, &type) == kIOReturnSuccess && (loop = IOWorkLoop::workLoop()) &&
             (irq = IOFilterInterruptEventSource::filterInterruptEventSource(this, action, filter, pci, 0)) &&
